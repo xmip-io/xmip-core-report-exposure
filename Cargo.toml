@@ -19,6 +19,8 @@ report = { workspace = true }
 [dev-dependencies]
 # Which side of a Location a requirement reads (`xcore::settings::Applies`).
 xcore = { workspace = true }
+# The installation every test composes (`report::fixture`).
+report = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

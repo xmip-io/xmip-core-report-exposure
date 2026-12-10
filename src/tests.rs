@@ -52,13 +52,12 @@ impl Regulation for Exposed {
 }
 
 /// What the four find of `composed` for the requirement `name`.
-fn found(composed: &Composed, name: &str) -> Finding {
+fn found<'c>(composed: &'c Composed, name: &str) -> Finding<'c> {
     composed
-        .probed_with(Box::new(Exposed))
-        .requirement(name)
+        .probed_with(&Exposed)
+        .into_requirement(name)
         .expect("an exposure requirement")
         .finding
-        .clone()
 }
 
 #[test]
@@ -68,7 +67,8 @@ fn the_four_are_named_once_each_with_the_citation_given_it() {
             .with(Box::new(Exposed))
             .expect("held"),
     );
-    let probed = Composed::of(LOCATIONS).probed_with(Box::new(Exposed));
+    let composed = Composed::of(LOCATIONS);
+    let probed = composed.probed_with(&Exposed);
     let rows: Vec<_> = probed.rows().map(|row| (row.name, row.citation)).collect();
     assert_eq!(
         rows,
@@ -137,7 +137,8 @@ fn a_database_server_is_a_gap_closed_outside_xmip_for_where_and_for_keys() {
 
 #[test]
 fn each_send_location_is_a_gap_its_partys_agreement_closes() {
-    let sent = found(&Composed::of(LOCATIONS), SENT);
+    let composed = Composed::of(LOCATIONS);
+    let sent = found(&composed, SENT);
     assert_eq!(sent.state(), State::Gap);
     assert_eq!(sent.behind(), [Behind::location(Applies::Send, "out")]);
     let [Action::Outside { says }] = sent.actions() else {
@@ -149,7 +150,8 @@ fn each_send_location_is_a_gap_its_partys_agreement_closes() {
 #[test]
 fn a_node_sending_nothing_has_no_destination_to_probe() {
     let receiving = "[[receive_locations]]\nname = \"in\"\naddress = \"https://h/in\"\n";
-    let sent = found(&Composed::of(receiving), SENT);
+    let composed = Composed::of(receiving);
+    let sent = found(&composed, SENT);
     assert_eq!(sent.state(), State::NotApplicable);
     assert_eq!(sent.behind(), []);
 }
@@ -159,7 +161,7 @@ fn nothing_sent_unasked_is_evidence_resting_on_the_offline_record() {
     for composed in [Composed::of(""), Composed::of(LOCATIONS)] {
         let unasked = found(&composed, UNASKED);
         assert_eq!(unasked.state(), State::Evidence);
-        assert_eq!(unasked.behind(), [Behind::Record("ADR-0045".to_string())]);
+        assert_eq!(unasked.behind(), [Behind::Record("ADR-0045")]);
         assert_eq!(unasked.actions(), []);
     }
 }
